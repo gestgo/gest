@@ -1,0 +1,14 @@
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// {{.Type}}Pipe changes the input before it is validated.
+type {{.Type}}Pipe struct{}
+
+// New{{.Type}}Pipe creates the pipe.
+func New{{.Type}}Pipe() *{{.Type}}Pipe { return &{{.Type}}Pipe{} }
+
+// Transform implements gest.Pipe. in is a pointer to the input.
+func (p *{{.Type}}Pipe) Transform(_ *gest.ExecutionContext, _ any) error {
+	return nil
+}

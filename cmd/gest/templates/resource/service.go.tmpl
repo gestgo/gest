@@ -1,0 +1,87 @@
+package {{.Package}}
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"sync"
+
+	"github.com/gestgo/gest/package/core/gest"
+)
+
+// {{.Type}}Service keeps records in memory. Replace the storage with your
+// database; the controller does not change.
+type {{.Type}}Service struct {
+	mu     sync.Mutex
+	nextID int
+	items  []{{.Type}}
+}
+
+// New{{.Type}}Service creates the service.
+func New{{.Type}}Service() *{{.Type}}Service { return &{{.Type}}Service{} }
+
+// Create adds a record.
+func (s *{{.Type}}Service) Create(_ context.Context, in Create{{.Type}}DTO) ({{.Type}}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.nextID++
+	item := {{.Type}}{ID: strconv.Itoa(s.nextID), Name: in.Name}
+	s.items = append(s.items, item)
+	return item, nil
+}
+
+// List returns a page of records.
+func (s *{{.Type}}Service) List(_ context.Context, in List{{.Type}}DTO) ([]{{.Type}}, error) {
+	if in.Limit == 0 {
+		in.Limit = 20
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	from := min(in.Offset, len(s.items))
+	return append([]{{.Type}}{}, s.items[from:min(from+in.Limit, len(s.items))]...), nil
+}
+
+// FindOne returns a record.
+func (s *{{.Type}}Service) FindOne(_ context.Context, in Find{{.Type}}DTO) ({{.Type}}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i, err := s.index(in.ID)
+	if err != nil {
+		return {{.Type}}{}, err
+	}
+	return s.items[i], nil
+}
+
+// Update changes a record.
+func (s *{{.Type}}Service) Update(_ context.Context, in Update{{.Type}}DTO) ({{.Type}}, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i, err := s.index(in.ID)
+	if err != nil {
+		return {{.Type}}{}, err
+	}
+	if in.Name != nil {
+		s.items[i].Name = *in.Name
+	}
+	return s.items[i], nil
+}
+
+// Remove deletes a record.
+func (s *{{.Type}}Service) Remove(_ context.Context, in Find{{.Type}}DTO) (gest.Empty, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i, err := s.index(in.ID)
+	if err != nil {
+		return gest.Empty{}, err
+	}
+	s.items = slices.Delete(s.items, i, i+1)
+	return gest.Empty{}, nil
+}
+
+func (s *{{.Type}}Service) index(id string) (int, error) {
+	i := slices.IndexFunc(s.items, func(x {{.Type}}) bool { return x.ID == id })
+	if i < 0 {
+		return 0, gest.NotFound("{{.Label}} %s not found", id)
+	}
+	return i, nil
+}

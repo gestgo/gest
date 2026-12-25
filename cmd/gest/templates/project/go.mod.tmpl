@@ -1,0 +1,17 @@
+module {{.Module}}
+
+go 1.26.0
+
+require (
+{{- range .Used}}
+	github.com/gestgo/gest/package/{{.}} v0.1.0
+{{- end}}
+)
+{{- if .Local}}
+
+replace (
+{{- range .Used}}
+	github.com/gestgo/gest/package/{{.}} => {{printf "%q" (printf "%s/package/%s" $.Local .)}}
+{{- end}}
+)
+{{- end}}

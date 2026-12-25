@@ -1,0 +1,17 @@
+package app_test
+
+import (
+	"testing"
+
+	"{{.Module}}/internal/app"
+
+	"github.com/gestgo/gest/package/core/gest/gesttest"
+)
+
+func TestHello(t *testing.T) {
+	a := gesttest.New(t, app.Module(0))
+	got, err := gesttest.Call[app.Greeting](a, "Controller.Hello", nil)
+	if err != nil || got.Message == "" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}

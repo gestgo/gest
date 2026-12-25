@@ -1,0 +1,14 @@
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// {{.Type}}Filter handles errors of the handler.
+type {{.Type}}Filter struct{}
+
+// New{{.Type}}Filter creates the filter.
+func New{{.Type}}Filter() *{{.Type}}Filter { return &{{.Type}}Filter{} }
+
+// Catch implements gest.Filter. Return another error, or a result and nil.
+func (f *{{.Type}}Filter) Catch(_ *gest.ExecutionContext, err error) (any, error) {
+	return nil, err
+}

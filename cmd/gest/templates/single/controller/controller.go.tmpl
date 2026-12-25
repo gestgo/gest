@@ -1,0 +1,22 @@
+package {{.Package}}
+
+import (
+	"context"
+
+	"github.com/gestgo/gest/package/core/gest"
+)
+
+// {{.Type}}Controller serves {{.Path}}.
+type {{.Type}}Controller struct {
+	gest.Controller `path:"{{.Path}}"`
+}
+
+// New{{.Type}}Controller creates the controller.
+func New{{.Type}}Controller() *{{.Type}}Controller { return &{{.Type}}Controller{} }
+
+// Find handles GET {{.Path}}.
+func (c *{{.Type}}Controller) Find() gest.Route {
+	return gest.Get("", func(context.Context, gest.Empty) (string, error) {
+		return "{{.Label}}", nil
+	})
+}

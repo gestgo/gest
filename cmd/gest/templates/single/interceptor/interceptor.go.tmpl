@@ -1,0 +1,17 @@
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// {{.Type}}Interceptor wraps the handler.
+type {{.Type}}Interceptor struct{}
+
+// New{{.Type}}Interceptor creates the interceptor.
+func New{{.Type}}Interceptor() *{{.Type}}Interceptor { return &{{.Type}}Interceptor{} }
+
+// Intercept implements gest.Interceptor.
+func (i *{{.Type}}Interceptor) Intercept(_ *gest.ExecutionContext, next gest.Next) (any, error) {
+	// before the handler
+	out, err := next()
+	// after the handler
+	return out, err
+}

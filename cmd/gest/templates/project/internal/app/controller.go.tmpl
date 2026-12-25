@@ -1,0 +1,27 @@
+package app
+
+import (
+	"context"
+
+	"github.com/gestgo/gest/package/core/gest"
+)
+
+// Controller answers GET /.
+type Controller struct {
+	gest.Controller
+}
+
+// NewController creates the controller.
+func NewController() *Controller { return &Controller{} }
+
+// Greeting is the answer of Hello.
+type Greeting struct {
+	Message string `json:"message"`
+}
+
+// Hello handles GET /.
+func (c *Controller) Hello() gest.Route {
+	return gest.Get("/", func(context.Context, gest.Empty) (Greeting, error) {
+		return Greeting{Message: "Hello from {{.Name}}"}, nil
+	})
+}

@@ -1,0 +1,30 @@
+package {{.Package}}
+
+// {{.Type}} is one record.
+type {{.Type}} struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Create{{.Type}}DTO is the body of POST {{.Path}}.
+type Create{{.Type}}DTO struct {
+	Name string `json:"name" validate:"required,max=200"`
+}
+
+// Update{{.Type}}DTO is the input of PATCH {{.Path}}/{id}. Fields left out of
+// the body stay as they are.
+type Update{{.Type}}DTO struct {
+	ID   string  `param:"id" json:"-" validate:"required"`
+	Name *string `json:"name" validate:"omitempty,min=1,max=200"`
+}
+
+// Find{{.Type}}DTO selects one record.
+type Find{{.Type}}DTO struct {
+	ID string `param:"id" json:"-" validate:"required"`
+}
+
+// List{{.Type}}DTO selects a page of records.
+type List{{.Type}}DTO struct {
+	Offset int `query:"offset" validate:"min=0"`
+	Limit  int `query:"limit" validate:"min=0,max=100" doc:"0 means 20"`
+}

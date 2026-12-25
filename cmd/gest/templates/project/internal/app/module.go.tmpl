@@ -1,0 +1,19 @@
+// Package app assembles the application.
+package app
+
+import (
+	"github.com/gestgo/gest/package/core/gest"
+	"github.com/gestgo/gest/package/extension/echo"
+	"github.com/gestgo/gest/package/extension/openapi"
+)
+
+// Module is the root module. "gest generate resource" adds to its imports.
+func Module(port int) *gest.Module {
+	return gest.NewModule("app",
+		gest.Imports(
+			echo.Module(echo.Config{Port: port}),
+			openapi.Module(openapi.Config{Title: "{{.Name}}", Version: "0.1.0"}),
+		),
+		gest.Controllers(NewController),
+	)
+}

@@ -1,0 +1,29 @@
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// {{.Type}}Controller serves {{.Path}}.
+type {{.Type}}Controller struct {
+	gest.Controller `path:"{{.Path}}"`
+	service         *{{.Type}}Service
+}
+
+// New{{.Type}}Controller creates the controller.
+func New{{.Type}}Controller(s *{{.Type}}Service) *{{.Type}}Controller {
+	return &{{.Type}}Controller{service: s}
+}
+
+// Create handles POST {{.Path}}.
+func (c *{{.Type}}Controller) Create() gest.Route { return gest.Post("", c.service.Create) }
+
+// List handles GET {{.Path}}.
+func (c *{{.Type}}Controller) List() gest.Route { return gest.Get("", c.service.List) }
+
+// FindOne handles GET {{.Path}}/{id}.
+func (c *{{.Type}}Controller) FindOne() gest.Route { return gest.Get("/{id}", c.service.FindOne) }
+
+// Update handles PATCH {{.Path}}/{id}.
+func (c *{{.Type}}Controller) Update() gest.Route { return gest.Patch("/{id}", c.service.Update) }
+
+// Remove handles DELETE {{.Path}}/{id}.
+func (c *{{.Type}}Controller) Remove() gest.Route { return gest.Delete("/{id}", c.service.Remove) }

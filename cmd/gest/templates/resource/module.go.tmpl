@@ -1,0 +1,11 @@
+// Package {{.Package}} manages {{.Label}} records.
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// Module is the {{.Label}} module.
+var Module = gest.NewModule("{{.Package}}",
+	gest.Providers(New{{.Type}}Service),
+	gest.Controllers(New{{.Type}}Controller),
+	gest.Exports[*{{.Type}}Service](),
+)

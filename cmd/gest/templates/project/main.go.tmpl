@@ -1,0 +1,24 @@
+// Command {{.Name}} starts the application.
+package main
+
+import (
+	"log"
+	"log/slog"
+	"os"
+	"strconv"
+
+	"{{.Module}}/internal/app"
+
+	"github.com/gestgo/gest/package/core/gest"
+)
+
+func main() {
+	port := 8080
+	if s := os.Getenv("PORT"); s != "" {
+		var err error
+		if port, err = strconv.Atoi(s); err != nil {
+			log.Fatalf("PORT: %v", err)
+		}
+	}
+	gest.New(app.Module(port), gest.WithGlobal(gest.LoggingInterceptor(slog.Default()))).MustRun()
+}

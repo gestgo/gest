@@ -1,0 +1,15 @@
+package {{.Package}}
+
+import "github.com/gestgo/gest/package/core/gest"
+
+// {{.Type}}Guard decides who may call a route, on every transport.
+type {{.Type}}Guard struct{}
+
+// New{{.Type}}Guard creates the guard.
+func New{{.Type}}Guard() *{{.Type}}Guard { return &{{.Type}}Guard{} }
+
+// CanActivate implements gest.Guard. It refuses everyone until you write the
+// check, for example with ec.Principal or ec.Header.
+func (g *{{.Type}}Guard) CanActivate(_ *gest.ExecutionContext) (bool, error) {
+	return false, nil
+}
