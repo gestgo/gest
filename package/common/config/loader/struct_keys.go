@@ -21,7 +21,7 @@ import (
 //	keys := extractStructKeys(reflect.TypeOf(Config{}), "")
 //	// Returns: ["server.host", "server.port"]
 func extractStructKeys(t reflect.Type, prefix string) []string {
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 
@@ -55,7 +55,7 @@ func extractStructKeys(t reflect.Type, prefix string) []string {
 		}
 
 		fieldType := field.Type
-		if fieldType.Kind() == reflect.Ptr {
+		if fieldType.Kind() == reflect.Pointer {
 			fieldType = fieldType.Elem()
 		}
 

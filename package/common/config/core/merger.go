@@ -88,7 +88,7 @@ func deepMerge(dst, src reflect.Value) error {
 			}
 		}
 
-	case reflect.Ptr:
+	case reflect.Pointer:
 		if !src.IsNil() {
 			if dst.IsNil() {
 				dst.Set(reflect.New(src.Type().Elem()))
