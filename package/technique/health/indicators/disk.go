@@ -8,16 +8,19 @@ import (
 	"github.com/gestgo/gest/package/technique/health"
 )
 
+// DiskIndicator reports a disk that is too full.
 type DiskIndicator struct {
 	key              string
 	path             string
 	thresholdPercent float64
 }
 
+// NewDiskIndicator creates a DiskIndicator.
 func NewDiskIndicator(key, path string, thresholdPercent float64) *DiskIndicator {
 	return &DiskIndicator{key: key, path: path, thresholdPercent: thresholdPercent}
 }
 
+// Check implements health.Indicator.
 func (i *DiskIndicator) Check(_ context.Context) health.IndicatorResult {
 	var stat syscall.Statfs_t
 	if err := syscall.Statfs(i.path, &stat); err != nil {

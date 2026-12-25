@@ -92,9 +92,8 @@ func NewProductionWithOptions(opts ...Option) (core.ISugaredLogger, error) {
 }
 
 // WithZapOptions adds raw zap.Option to the logger
-func WithZapOptions(_ ...zap.Option) Option {
-	return func(_ *Config) {
-		// Store zap options in a field (we'll need to modify Config struct)
-		// For now, this is a placeholder
+func WithZapOptions(opts ...zap.Option) Option {
+	return func(c *Config) {
+		c.ZapOptions = append(c.ZapOptions, opts...)
 	}
 }

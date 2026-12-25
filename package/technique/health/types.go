@@ -2,14 +2,17 @@ package health
 
 import "errors"
 
-type HealthStatus string
+// Status is the overall result.
+type Status string
 
+// Possible statuses.
 const (
-	StatusOK           HealthStatus = "ok"
-	StatusError        HealthStatus = "error"
-	StatusShuttingDown HealthStatus = "shutting_down"
+	StatusOK           Status = "ok"
+	StatusError        Status = "error"
+	StatusShuttingDown Status = "shutting_down"
 )
 
+// IndicatorResult is the result of one Indicator.
 type IndicatorResult struct {
 	Key     string
 	Up      bool
@@ -17,11 +20,13 @@ type IndicatorResult struct {
 	Error   string
 }
 
-type HealthReport struct {
-	Status  HealthStatus   `json:"status"`
+// Report combines the results of all indicators.
+type Report struct {
+	Status  Status         `json:"status"`
 	Info    map[string]any `json:"info,omitempty"`
 	Error   map[string]any `json:"error,omitempty"`
 	Details map[string]any `json:"details"`
 }
 
+// ErrUnhealthy is returned with the report of a failed check.
 var ErrUnhealthy = errors.New("health check failed")

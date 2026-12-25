@@ -8,15 +8,18 @@ import (
 	"github.com/gestgo/gest/package/technique/health"
 )
 
+// MemoryIndicator reports a heap that is too large.
 type MemoryIndicator struct {
-	key              string
-	heapThresholdMB  uint64
+	key             string
+	heapThresholdMB uint64
 }
 
+// NewMemoryIndicator creates a MemoryIndicator.
 func NewMemoryIndicator(key string, heapThresholdMB uint64) *MemoryIndicator {
 	return &MemoryIndicator{key: key, heapThresholdMB: heapThresholdMB}
 }
 
+// Check implements health.Indicator.
 func (i *MemoryIndicator) Check(_ context.Context) health.IndicatorResult {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)

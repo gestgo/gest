@@ -18,8 +18,8 @@ type testConn struct {
 }
 
 func (c *testConn) Prepare(query string) (driver.Stmt, error) { return nil, nil }
-func (c *testConn) Close() error                             { return nil }
-func (c *testConn) Begin() (driver.Tx, error)                { return nil, nil }
+func (c *testConn) Close() error                              { return nil }
+func (c *testConn) Begin() (driver.Tx, error)                 { return nil, nil }
 
 // Implement driver.Pinger so sql.DB.PingContext calls our mock.
 func (c *testConn) Ping(ctx context.Context) error { return c.pingErr }

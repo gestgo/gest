@@ -9,7 +9,7 @@ type MergeFunc[T any] func(dst, src *T) error
 
 // Config manages configuration with type-safe generics and configurable merge strategy.
 type Config[T any] struct {
-	loaders   []Loader[*T]
+	loaders   []Loader
 	mergeFunc MergeFunc[T]
 	validator Validator[T]
 	data      T
@@ -30,7 +30,7 @@ type Config[T any] struct {
 //	    envLoader,    // Medium priority
 //	    flagLoader,   // Highest priority
 //	)
-func New[T any](loaders ...Loader[*T]) *Config[T] {
+func New[T any](loaders ...Loader) *Config[T] {
 	return &Config[T]{
 		loaders:   loaders,
 		mergeFunc: DefaultMerge[T],

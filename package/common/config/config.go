@@ -7,8 +7,8 @@ import (
 // Config re-exports core.Config so users can use config.Config[T]
 type Config[T any] = core.Config[T]
 
-// Loader re-exports core.Loader so users can use config.Loader[T]
-type Loader[T any] = core.Loader[T]
+// Loader re-exports core.Loader so users can use config.Loader
+type Loader = core.Loader
 
 // MergeFunc re-exports core.MergeFunc so users can define custom merge functions
 type MergeFunc[T any] = core.MergeFunc[T]
@@ -20,7 +20,7 @@ type Validator[T any] = core.Validator[T]
 type ValidatorFunc[T any] = core.ValidatorFunc[T]
 
 // New re-exports core.New to create a new Config with default merge strategy
-func New[T any](loaders ...Loader[*T]) *Config[T] {
+func New[T any](loaders ...Loader) *Config[T] {
 	return core.New[T](loaders...)
 }
 

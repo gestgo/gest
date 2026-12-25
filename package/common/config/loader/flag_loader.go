@@ -44,11 +44,19 @@ func NewFlagLoader(flagSet *pflag.FlagSet) *FlagLoader {
 //   - Flags must be parsed (call flagSet.Parse()) before calling Load()
 //   - Flag names with dots (.) create nested structures
 //     Example: --server.port=8080 -> struct{Server: {Port: 8080}}
+//   - Only flags given on the command line are loaded. A flag's default value
+//     would otherwise override files and environment variables
 func (f *FlagLoader) Load(dst interface{}) error {
 	v := viper.New()
 
-	if err := v.BindPFlags(f.flagSet); err != nil {
-		return fmt.Errorf("failed to bind flags: %w", err)
+	var bindErr error
+	f.flagSet.Visit(func(flag *pflag.Flag) {
+		if err := v.BindPFlag(flag.Name, flag); err != nil && bindErr == nil {
+			bindErr = fmt.Errorf("failed to bind flag %q: %w", flag.Name, err)
+		}
+	})
+	if bindErr != nil {
+		return bindErr
 	}
 
 	if err := v.Unmarshal(dst); err != nil {

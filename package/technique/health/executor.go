@@ -5,28 +5,32 @@ import (
 	"sync/atomic"
 )
 
+// Executor runs indicators.
 type Executor struct {
 	indicators     []Indicator
 	isShuttingDown atomic.Bool
 }
 
+// NewExecutor creates an Executor.
 func NewExecutor(indicators ...Indicator) *Executor {
 	return &Executor{indicators: indicators}
 }
 
+// MarkShuttingDown makes every later report unhealthy.
 func (e *Executor) MarkShuttingDown() {
 	e.isShuttingDown.Store(true)
 }
 
-func (e *Executor) Execute(ctx context.Context) HealthReport {
+// Execute runs the indicators and combines their results.
+func (e *Executor) Execute(ctx context.Context) Report {
 	if e.isShuttingDown.Load() {
-		return HealthReport{
+		return Report{
 			Status:  StatusShuttingDown,
 			Details: make(map[string]any),
 		}
 	}
 
-	report := HealthReport{
+	report := Report{
 		Status:  StatusOK,
 		Info:    make(map[string]any),
 		Error:   make(map[string]any),

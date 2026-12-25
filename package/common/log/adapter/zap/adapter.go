@@ -23,7 +23,8 @@ func NewZapAdapter(zapLogger *zap.SugaredLogger, level core.Level) core.ISugared
 // NewZapAdapterFromLogger creates a new adapter from zap.Logger
 func NewZapAdapterFromLogger(zapLogger *zap.Logger, level core.Level) core.ISugaredLogger {
 	return &zapAdapter{
-		logger: zapLogger.Sugar(),
+		// Skip this adapter, so that the caller is the application's line
+		logger: zapLogger.WithOptions(zap.AddCallerSkip(1)).Sugar(),
 		level:  level,
 	}
 }

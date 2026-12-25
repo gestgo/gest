@@ -7,9 +7,9 @@ import (
 )
 
 type mockLogger struct {
-	lastMsg  string
-	lastArgs []any
-	errCalls int
+	lastMsg   string
+	lastArgs  []any
+	errCalls  int
 	infoCalls int
 }
 

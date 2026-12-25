@@ -1,131 +1,51 @@
+// Package mongo builds MongoDB filters.
 package mongo
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"query-builder"
+	"regexp"
 	"strings"
-	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+
+	querybuilder "github.com/gestgo/gest/package/common/query-builder"
 )
 
-var conditions = map[string]string{"and": "$and", "or": "$or"}
-var operators = map[string]string{
-	"=":        "$eq",
-	"!=":       "$ne",
-	"<":        "$lt",
-	"<=":       "$lte",
-	">":        "$gt",
-	">=":       "$gte",
-	"in":       "$in",
-	"not in":   "$nin",
-	"contains": "$regex",
+var operators = map[querybuilder.Operator]string{
+	querybuilder.Eq: "$eq", querybuilder.Ne: "$ne", querybuilder.Lt: "$lt", querybuilder.Lte: "$lte",
+	querybuilder.Gt: "$gt", querybuilder.Gte: "$gte", querybuilder.In: "$in", querybuilder.NotIn: "$nin",
 }
 
-type QueryParser[T any] struct {
+// Parse converts a client's filter on T. An empty filter matches everything.
+func Parse[T any](filter []byte) (bson.M, error) {
+	n, err := querybuilder.Parse[T](filter)
+	if err != nil || n == nil {
+		return bson.M{}, err
+	}
+	return build(n), nil
 }
 
-func (q QueryParser[T]) validate(object any, field string) (ok bool, error error) {
-	okStr, err := query_builder.GetTagFromStruct(field, object, "filterable")
-	if err != nil {
-		return false, query_builder.NewValidateError(error.Error())
-	}
-	return okStr == "true", nil
-}
-func (q QueryParser[T]) mapRule(rule *query_builder.Rule) (query bson.M, err error) {
-
-	field := rule.Field
-	model := *new(T)
-	bsonValue, err := query_builder.GetTagFromStruct(field, model, "bson")
-
-	ok, err := q.validate(model, field)
-
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return nil, fmt.Errorf("can't fillter %s", field)
-	}
-	var value any
-	okStr, err := query_builder.GetTypeFromStruct(field, *new(T))
-	if err != nil {
-		return nil, err
-	}
-	if okStr == "*time.Time" || okStr == "time.Time" {
-		value, err = time.Parse(time.RFC3339, rule.Value.(string))
-		if err != nil {
-			return nil, err
+func build(n *querybuilder.Node) bson.M {
+	if n.Children != nil {
+		list := make(bson.A, len(n.Children))
+		for i, c := range n.Children {
+			list[i] = build(c)
 		}
-	} else {
-		value = rule.Value
-	}
-
-	operator, ok := operators[*rule.Operator]
-	if !ok {
-		operator = "$eq"
-	}
-	//var query bson.M
-	field = strings.TrimSpace(strings.Split(bsonValue.(string), ",")[0])
-	if operator == "$regex" {
-		query = bson.M{
-			field: bson.M{operator: value, "$options": "i"},
+		if n.Or {
+			return bson.M{"$or": list}
 		}
-	} else {
-		query = bson.M{
-			field: bson.M{operator: value},
+		return bson.M{"$and": list}
+	}
+	path := make([]string, len(n.Field.Path))
+	for i, f := range n.Field.Path {
+		name, _, _ := strings.Cut(f.Tag.Get("bson"), ",")
+		if name == "" {
+			name = strings.ToLower(f.Name) // the driver's own default
 		}
+		path[i] = name
 	}
-	return query, nil
-}
-func (q QueryParser[T]) mapRuleSet(ruleSet *query_builder.Rule) (query bson.M, err error) {
-	if len(ruleSet.Rules) == 0 {
-		return bson.M{}, nil
+	field := strings.Join(path, ".")
+	if n.Operator == querybuilder.Contains {
+		return bson.M{field: bson.Regex{Pattern: regexp.QuoteMeta(n.Value.(string)), Options: "i"}}
 	}
-	var queries []bson.M
-	for _, rule := range ruleSet.Rules {
-		if rule.Operator != nil {
-			result, err := q.mapRule(rule)
-			if err != nil {
-				return nil, err
-
-			}
-			queries = append(queries, result)
-		} else {
-
-			if result, err := q.mapRuleSet(rule); err != nil {
-				return nil, err
-			} else {
-				queries = append(queries, result)
-			}
-
-		}
-	}
-	if len(queries) == 0 {
-		return nil, errors.New("query is empty")
-	}
-	query = bson.M{
-		conditions[ruleSet.Condition]: queries,
-	}
-	return query, nil
-}
-func (q QueryParser[T]) Parser(queryString string, query any) (err error) {
-	p := new(QueryParser[T])
-	rule := new(query_builder.Rule)
-	if err := json.Unmarshal([]byte(queryString), rule); err != nil {
-		return err
-	}
-	queryParser, err := p.mapRuleSet(rule)
-
-	if err != nil {
-		return err
-	}
-	*query.(*bson.M) = queryParser
-	return err
-}
-
-func NewQueryMongoBuilderParser[T any]() query_builder.IQueryBuilder {
-
-	return &QueryParser[T]{}
-
+	return bson.M{field: bson.M{operators[n.Operator]: n.Value}}
 }

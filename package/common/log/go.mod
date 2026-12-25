@@ -5,6 +5,7 @@ go 1.21
 require (
 	go.uber.org/fx v1.23.0
 	go.uber.org/zap v1.27.0
+	go.uber.org/zap/exp v0.3.0
 )
 
 require (

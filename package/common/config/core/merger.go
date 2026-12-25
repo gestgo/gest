@@ -36,6 +36,12 @@ func deepMerge(dst, src reflect.Value) error {
 
 	switch src.Kind() {
 	case reflect.Struct:
+		if opaque(src.Type()) {
+			if !src.IsZero() {
+				dst.Set(src)
+			}
+			return nil
+		}
 		for i := 0; i < src.NumField(); i++ {
 			srcField := src.Field(i)
 			dstField := dst.Field(i)
@@ -99,6 +105,17 @@ func deepMerge(dst, src reflect.Value) error {
 	}
 
 	return nil
+}
+
+// opaque reports whether a struct has no exported fields, like time.Time. Such
+// a struct can only be copied as a whole.
+func opaque(t reflect.Type) bool {
+	for i := 0; i < t.NumField(); i++ {
+		if t.Field(i).IsExported() {
+			return false
+		}
+	}
+	return true
 }
 
 // ShallowMerge is an alternative merge strategy - overrides entire struct.

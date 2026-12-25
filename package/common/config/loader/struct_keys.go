@@ -3,6 +3,7 @@ package loader
 import (
 	"reflect"
 	"strings"
+	"time"
 )
 
 // extractStructKeys recursively extracts all keys from a struct using mapstructure tags.
@@ -37,7 +38,7 @@ func extractStructKeys(t reflect.Type, prefix string) []string {
 			continue
 		}
 
-		tag := field.Tag.Get("mapstructure")
+		tag, options, _ := strings.Cut(field.Tag.Get("mapstructure"), ",")
 		if tag == "" {
 			tag = strings.ToLower(field.Name)
 		}
@@ -58,7 +59,12 @@ func extractStructKeys(t reflect.Type, prefix string) []string {
 			fieldType = fieldType.Elem()
 		}
 
-		if fieldType.Kind() == reflect.Struct {
+		if strings.Contains(options, "squash") {
+			keys = append(keys, extractStructKeys(fieldType, prefix)...)
+			continue
+		}
+
+		if fieldType.Kind() == reflect.Struct && fieldType != reflect.TypeFor[time.Time]() {
 			nestedKeys := extractStructKeys(fieldType, fullKey)
 			keys = append(keys, nestedKeys...)
 		} else {

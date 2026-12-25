@@ -2,8 +2,10 @@ package zap
 
 import (
 	"fmt"
+	"log/slog"
 
 	"go.uber.org/zap"
+	"go.uber.org/zap/exp/zapslog"
 	"go.uber.org/zap/zapcore"
 
 	"github.com/gestgo/gest/package/common/log/core"
@@ -45,10 +47,29 @@ type Config struct {
 	Encoding         string // "json" or "console"
 	OutputPaths      []string
 	ErrorOutputPaths []string
+	// ZapOptions are applied when the logger is built
+	ZapOptions []zap.Option
 }
 
 // NewWithConfig creates a logger with custom configuration
 func NewWithConfig(cfg Config) (core.ISugaredLogger, error) {
+	logger, err := build(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return NewZapAdapterFromLogger(logger, cfg.Level), nil
+}
+
+// NewSlog creates a slog.Logger backed by zap, for example for gest.WithLogger
+func NewSlog(cfg Config) (*slog.Logger, error) {
+	logger, err := build(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return slog.New(zapslog.NewHandler(logger.Core(), zapslog.WithCaller(true))), nil
+}
+
+func build(cfg Config) (*zap.Logger, error) {
 	// Validate and set defaults
 	if cfg.Encoding == "" {
 		cfg.Encoding = "json"
@@ -85,12 +106,7 @@ func NewWithConfig(cfg Config) (core.ISugaredLogger, error) {
 		},
 	}
 
-	logger, err := zapConfig.Build()
-	if err != nil {
-		return nil, err
-	}
-
-	return NewZapAdapterFromLogger(logger, cfg.Level), nil
+	return zapConfig.Build(cfg.ZapOptions...)
 }
 
 // DefaultConfig returns a default configuration

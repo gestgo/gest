@@ -2,6 +2,7 @@ package version
 
 import "runtime"
 
+// Info describes a build. Extra holds application-specific data.
 type Info[T any] struct {
 	AppName   string `json:"app_name,omitempty"`
 	Version   string `json:"version,omitempty"`
@@ -12,6 +13,7 @@ type Info[T any] struct {
 	Extra     T      `json:"extra,omitempty"`
 }
 
+// New returns the build information set with -ldflags.
 func New[T any](extra T) *Info[T] {
 	return &Info[T]{
 		AppName:   AppName,

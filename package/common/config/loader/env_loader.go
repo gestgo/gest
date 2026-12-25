@@ -24,7 +24,7 @@ func NewEnvLoader(prefix string) *EnvLoader {
 }
 
 // WithKeys specifies which keys to bind from environment.
-// By default, EnvLoader will bind all env vars.
+// By default, EnvLoader binds every field of the struct being loaded.
 // Use WithKeys to bind only specific keys.
 //
 // Example:
@@ -74,14 +74,16 @@ func (e *EnvLoader) Load(dst interface{}) error {
 
 	v.AutomaticEnv()
 
-	// Bind specific keys if provided
+	// Bind each key
 	// This is necessary because AutomaticEnv() doesn't populate AllSettings()
 	// but only works when Get() is called
-	if len(e.keys) > 0 {
-		for _, key := range e.keys {
-			if err := v.BindEnv(key); err != nil {
-				return fmt.Errorf("failed to bind env key %q: %w", key, err)
-			}
+	keys := e.keys
+	if len(keys) == 0 {
+		keys = ExtractKeysFromType(dst)
+	}
+	for _, key := range keys {
+		if err := v.BindEnv(key); err != nil {
+			return fmt.Errorf("failed to bind env key %q: %w", key, err)
 		}
 	}
 

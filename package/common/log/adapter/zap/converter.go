@@ -27,25 +27,3 @@ func coreToZapLevel(level core.Level) zapcore.Level {
 		return zapcore.InfoLevel
 	}
 }
-
-// zapToCoreLevel converts zapcore.Level to our core.Level
-func zapToCoreLevel(level zapcore.Level) core.Level {
-	switch level {
-	case zapcore.DebugLevel:
-		return core.DebugLevel
-	case zapcore.InfoLevel:
-		return core.InfoLevel
-	case zapcore.WarnLevel:
-		return core.WarnLevel
-	case zapcore.ErrorLevel:
-		return core.ErrorLevel
-	case zapcore.DPanicLevel:
-		return core.DPanicLevel
-	case zapcore.PanicLevel:
-		return core.PanicLevel
-	case zapcore.FatalLevel:
-		return core.FatalLevel
-	default:
-		return core.InfoLevel
-	}
-}
