@@ -1,23 +1,21 @@
+// Package module assembles the application.
 package module
 
 import (
 	"grpc-greeter/src/service"
 
-	grpcext "github.com/gestgo/gest/package/extension/grpc"
-	"go.uber.org/fx"
-	"google.golang.org/grpc"
+	"github.com/gestgo/gest/package/core/gest"
+	"github.com/gestgo/gest/package/extension/echo"
+	"github.com/gestgo/gest/package/extension/grpc"
 )
 
-func NewApp() *fx.App {
-	return fx.New(
-		fx.Supply(grpcext.Config{
-			Port: 50051,
-		}),
-
-		fx.Provide(grpcext.AsHandler(service.NewGreeterHandler)),
-
-		grpcext.Module(),
-
-		fx.Invoke(func(*grpc.Server) {}),
+// App returns the root module. Port 0 picks a free port.
+func App(grpcPort, httpPort int) *gest.Module {
+	return gest.NewModule("app",
+		gest.Imports(
+			grpc.Module(grpc.Config{Port: grpcPort, Reflection: true}),
+			echo.Module(echo.Config{Port: httpPort}),
+		),
+		gest.Controllers(service.NewGreeterController),
 	)
 }

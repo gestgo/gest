@@ -1,34 +1,48 @@
+// Package service holds the greeter.
 package service
 
 import (
 	"context"
-	"fmt"
 
 	pb "grpc-greeter/proto/hello/v1"
 
-	grpcext "github.com/gestgo/gest/package/extension/grpc"
-	"google.golang.org/grpc"
+	"github.com/gestgo/gest/package/core/gest"
+	"github.com/gestgo/gest/package/extension/grpc"
 )
 
-// GreeterHandler implements IGRPCHandler and GreeterServiceServer
-type GreeterHandler struct {
-	pb.UnimplementedGreeterServiceServer
+// GreeterController greets over gRPC and HTTP.
+type GreeterController struct {
+	gest.Controller `path:"/hello"`
 }
 
-var _ grpcext.IGRPCHandler = (*GreeterHandler)(nil)
+// NewGreeterController creates the controller.
+func NewGreeterController() *GreeterController { return &GreeterController{} }
 
-func NewGreeterHandler() *GreeterHandler {
-	return &GreeterHandler{}
+// APIKeyGuard reads gRPC metadata and HTTP headers alike.
+var APIKeyGuard = gest.GuardFunc(func(ec *gest.ExecutionContext) (bool, error) {
+	if ec.Header("X-Api-Key") != "demo" {
+		return false, gest.Unauthorized("missing or wrong X-Api-Key")
+	}
+	return true, nil
+})
+
+func greet(name string) string { return "Hello, " + name + "!" }
+
+// SayHello implements hello.v1.GreeterService/SayHello.
+func (c *GreeterController) SayHello() gest.Route {
+	return grpc.Unary("/hello.v1.GreeterService/SayHello", func(_ context.Context, in *pb.SayHelloRequest) (*pb.SayHelloResponse, error) {
+		return &pb.SayHelloResponse{Message: greet(in.GetName())}, nil
+	}).Guards(APIKeyGuard)
 }
 
-// Register implements grpcext.IGRPCHandler
-func (h *GreeterHandler) Register(s *grpc.Server) {
-	pb.RegisterGreeterServiceServer(s, h)
+// HelloDTO is the HTTP input.
+type HelloDTO struct {
+	Name string `param:"name" validate:"required"`
 }
 
-// SayHello implements GreeterServiceServer
-func (h *GreeterHandler) SayHello(_ context.Context, req *pb.SayHelloRequest) (*pb.SayHelloResponse, error) {
-	return &pb.SayHelloResponse{
-		Message: fmt.Sprintf("Hello, %s!", req.GetName()),
-	}, nil
+// Hello handles GET /hello/{name}.
+func (c *GreeterController) Hello() gest.Route {
+	return gest.Get("/{name}", func(_ context.Context, in HelloDTO) (map[string]string, error) {
+		return map[string]string{"message": greet(in.Name)}, nil
+	}).Guards(APIKeyGuard)
 }

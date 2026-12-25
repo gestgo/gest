@@ -1,8 +1,10 @@
+// Command grpc-greeter answers the same greeting over gRPC and HTTP.
 package main
 
-import "grpc-greeter/src/module"
+import (
+	"grpc-greeter/src/module"
 
-func main() {
-	app := module.NewApp()
-	app.Run()
-}
+	"github.com/gestgo/gest/package/core/gest"
+)
+
+func main() { gest.New(module.App(50051, 8080)).MustRun() }

@@ -1,342 +1,166 @@
+// Package tools holds the file tools.
 package tools
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"log"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/mark3labs/mcp-go/mcp"
-	mcpserver "github.com/mark3labs/mcp-go/server"
+
+	"github.com/gestgo/gest/package/core/gest"
+	gestmcp "github.com/gestgo/gest/package/extension/mcp"
 )
 
-// FileSystemTools implements mcp.IMCPHandler — registers all filesystem tools
-type FileSystemTools struct {
-	// RootDir restricts file access to this directory
-	RootDir string
+// FileSystem offers tools limited to one directory. os.Root refuses paths that
+// lead out of it, including through symbolic links.
+type FileSystem struct {
+	gest.Controller
+	root *os.Root
 }
 
-func NewFileSystemTools() *FileSystemTools {
-	root, _ := os.Getwd()
-	return &FileSystemTools{RootDir: root}
+// NewFileSystem opens the directory.
+func NewFileSystem(dir string) (*FileSystem, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &FileSystem{root: root}, nil
 }
 
-// Register implements mcp.IMCPHandler
-func (f *FileSystemTools) Register(s *mcpserver.MCPServer) {
-	log.Print("Registering FileSystemTools...", f.RootDir)
-	s.AddTool(mcp.NewTool("read_file",
-		mcp.WithDescription("Read file contents"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Path to the file"),
-		),
-	), f.readFile)
-
-	s.AddTool(mcp.NewTool("write_file",
-		mcp.WithDescription("Write content to a file (create or overwrite)"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Path to the file"),
-		),
-		mcp.WithString("content",
-			mcp.Required(),
-			mcp.Description("Content to write"),
-		),
-	), f.writeFile)
-
-	s.AddTool(mcp.NewTool("list_directory",
-		mcp.WithDescription("List files and directories at the given path"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Directory path"),
-		),
-	), f.listDirectory)
-
-	s.AddTool(mcp.NewTool("create_directory",
-		mcp.WithDescription("Create directory (including all parent directories)"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Directory path to create"),
-		),
-	), f.createDirectory)
-
-	s.AddTool(mcp.NewTool("delete",
-		mcp.WithDescription("Delete a file or directory"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Path to delete"),
-		),
-		mcp.WithBoolean("recursive",
-			mcp.Description("Delete recursively if directory (default false)"),
-		),
-	), f.delete)
-
-	s.AddTool(mcp.NewTool("move",
-		mcp.WithDescription("Move or rename a file/directory"),
-		mcp.WithString("source",
-			mcp.Required(),
-			mcp.Description("Source path"),
-		),
-		mcp.WithString("destination",
-			mcp.Required(),
-			mcp.Description("Destination path"),
-		),
-	), f.move)
-
-	s.AddTool(mcp.NewTool("file_info",
-		mcp.WithDescription("Get metadata of a file or directory"),
-		mcp.WithString("path",
-			mcp.Required(),
-			mcp.Description("Path to inspect"),
-		),
-	), f.fileInfo)
+// PathDTO selects a file or directory.
+type PathDTO struct {
+	Path string `json:"path" validate:"required" jsonschema:"Path relative to the served directory"`
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-// requireString extracts a required string argument from the request
-func requireString(req mcp.CallToolRequest, key string) (string, error) {
-	val := mcp.ParseArgument(req, key, "")
-	s, ok := val.(string)
-	if !ok || s == "" {
-		return "", fmt.Errorf("required parameter %q is missing", key)
-	}
-	return s, nil
+// WriteDTO is a file to write.
+type WriteDTO struct {
+	PathDTO
+	Content string `json:"content" jsonschema:"Content to write"`
 }
 
-// safePath resolves path and ensures it stays within RootDir
-func (f *FileSystemTools) safePath(path string) (string, error) {
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(f.RootDir, path)
-	}
-
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
-	}
-
-	rootAbs, err := filepath.Abs(f.RootDir)
-	if err != nil {
-		return "", err
-	}
-
-	rel, err := filepath.Rel(rootAbs, abs)
-	if err != nil || (len(rel) >= 2 && rel[:2] == "..") {
-		return "", fmt.Errorf("path %q is outside root directory", path)
-	}
-
-	return abs, nil
+// DeleteDTO selects what to delete.
+type DeleteDTO struct {
+	PathDTO
+	Recursive bool `json:"recursive,omitempty" jsonschema:"Also delete the contents of a directory"`
 }
 
-// ─── handlers ────────────────────────────────────────────────────────────────
-
-func (f *FileSystemTools) readFile(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	data, err := os.ReadFile(safe)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("read_file: %v", err)), nil
-	}
-
-	return mcp.NewToolResultText(string(data)), nil
+// MoveDTO renames a file.
+type MoveDTO struct {
+	Source      string `json:"source" validate:"required"`
+	Destination string `json:"destination" validate:"required"`
 }
 
-func (f *FileSystemTools) writeFile(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	content, err := requireString(req, "content")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	if err := os.MkdirAll(filepath.Dir(safe), 0o755); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("create parent dirs: %v", err)), nil
-	}
-
-	if err := os.WriteFile(safe, []byte(content), 0o644); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("write_file: %v", err)), nil
-	}
-
-	return mcp.NewToolResultText(fmt.Sprintf("written %d bytes to %s", len(content), path)), nil
-}
-
-type dirEntry struct {
-	Name    string `json:"name"`
-	Type    string `json:"type"` // "file" | "dir" | "symlink"
-	Size    int64  `json:"size,omitempty"`
-	ModTime string `json:"mod_time"`
-}
-
-func (f *FileSystemTools) listDirectory(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	entries, err := os.ReadDir(safe)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("list_directory: %v", err)), nil
-	}
-
-	result := make([]dirEntry, 0, len(entries))
-	for _, e := range entries {
-		info, _ := e.Info()
-		entryType := "file"
-		if e.IsDir() {
-			entryType = "dir"
-		} else if e.Type()&os.ModeSymlink != 0 {
-			entryType = "symlink"
-		}
-
-		de := dirEntry{
-			Name:    e.Name(),
-			Type:    entryType,
-			ModTime: info.ModTime().Format(time.RFC3339),
-		}
-		if !e.IsDir() {
-			de.Size = info.Size()
-		}
-		result = append(result, de)
-	}
-
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
-}
-
-func (f *FileSystemTools) createDirectory(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	if err := os.MkdirAll(safe, 0o755); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("create_directory: %v", err)), nil
-	}
-
-	return mcp.NewToolResultText(fmt.Sprintf("created directory: %s", path)), nil
-}
-
-func (f *FileSystemTools) delete(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	recursive := mcp.ParseBoolean(req, "recursive", false)
-
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	if recursive {
-		err = os.RemoveAll(safe)
-	} else {
-		err = os.Remove(safe)
-	}
-
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("delete: %v", err)), nil
-	}
-
-	return mcp.NewToolResultText(fmt.Sprintf("deleted: %s", path)), nil
-}
-
-func (f *FileSystemTools) move(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	src, err := requireString(req, "source")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	dst, err := requireString(req, "destination")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safeSrc, err := f.safePath(src)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	safeDst, err := f.safePath(dst)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	if err := os.MkdirAll(filepath.Dir(safeDst), 0o755); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("create parent dirs: %v", err)), nil
-	}
-
-	if err := os.Rename(safeSrc, safeDst); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("move: %v", err)), nil
-	}
-
-	return mcp.NewToolResultText(fmt.Sprintf("moved: %s -> %s", src, dst)), nil
-}
-
-type fileInfoResult struct {
+// Info describes a file.
+type Info struct {
 	Name        string `json:"name"`
-	Path        string `json:"path"`
+	Type        string `json:"type"` // file, dir, symlink or other
 	Size        int64  `json:"size"`
-	IsDir       bool   `json:"is_dir"`
 	Permissions string `json:"permissions"`
 	ModTime     string `json:"mod_time"`
 }
 
-func (f *FileSystemTools) fileInfo(_ context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	path, err := requireString(req, "path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+func describe(i fs.FileInfo) Info {
+	kind := "other"
+	switch {
+	case i.IsDir():
+		kind = "dir"
+	case i.Mode().IsRegular():
+		kind = "file"
+	case i.Mode()&fs.ModeSymlink != 0:
+		kind = "symlink"
 	}
+	return Info{i.Name(), kind, i.Size(), i.Mode().String(), i.ModTime().Format(time.RFC3339)}
+}
 
-	safe, err := f.safePath(path)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+// check turns file errors, which the agent can act on, into client errors.
+func check(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, fs.ErrNotExist):
+		return gest.NotFound("%v", err)
+	default:
+		return gest.BadInput("%v", err)
 	}
+}
 
-	info, err := os.Stat(safe)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("file_info: %v", err)), nil
-	}
+// ReadFile returns the contents of a file.
+func (f *FileSystem) ReadFile() gest.Route {
+	return gestmcp.Tool("read_file", "Read file contents", func(_ context.Context, in PathDTO) (string, error) {
+		b, err := f.root.ReadFile(in.Path)
+		return string(b), check(err)
+	}, mcp.WithReadOnlyHintAnnotation(true))
+}
 
-	result := fileInfoResult{
-		Name:        info.Name(),
-		Path:        safe,
-		Size:        info.Size(),
-		IsDir:       info.IsDir(),
-		Permissions: info.Mode().String(),
-		ModTime:     info.ModTime().Format(time.RFC3339),
-	}
+// WriteFile creates or replaces a file.
+func (f *FileSystem) WriteFile() gest.Route {
+	return gestmcp.Tool("write_file", "Write content to a file (create or overwrite)", func(_ context.Context, in WriteDTO) (string, error) {
+		if err := f.root.MkdirAll(filepath.Dir(in.Path), 0o755); err != nil {
+			return "", check(err)
+		}
+		return "written " + in.Path, check(f.root.WriteFile(in.Path, []byte(in.Content), 0o644))
+	})
+}
 
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
+// ListDirectory lists a directory.
+func (f *FileSystem) ListDirectory() gest.Route {
+	return gestmcp.Tool("list_directory", "List files and directories at the given path", func(_ context.Context, in PathDTO) ([]Info, error) {
+		dir, err := f.root.Open(in.Path)
+		if err != nil {
+			return nil, check(err)
+		}
+		defer func() { _ = dir.Close() }()
+		entries, err := dir.Readdir(-1)
+		out := make([]Info, len(entries))
+		for i, e := range entries {
+			out[i] = describe(e)
+		}
+		return out, check(err)
+	}, mcp.WithReadOnlyHintAnnotation(true))
+}
+
+// CreateDirectory creates a directory and its parents.
+func (f *FileSystem) CreateDirectory() gest.Route {
+	return gestmcp.Tool("create_directory", "Create a directory, including its parents", func(_ context.Context, in PathDTO) (string, error) {
+		return "created " + in.Path, check(f.root.MkdirAll(in.Path, 0o755))
+	})
+}
+
+// Delete deletes a file or directory.
+func (f *FileSystem) Delete() gest.Route {
+	return gestmcp.Tool("delete", "Delete a file or directory", func(_ context.Context, in DeleteDTO) (string, error) {
+		if filepath.Clean(in.Path) == "." {
+			return "", gest.Forbidden("the served directory itself cannot be deleted")
+		}
+		remove := f.root.Remove
+		if in.Recursive {
+			remove = f.root.RemoveAll
+		}
+		return "deleted " + in.Path, check(remove(in.Path))
+	}, mcp.WithDestructiveHintAnnotation(true))
+}
+
+// Move renames a file or directory.
+func (f *FileSystem) Move() gest.Route {
+	return gestmcp.Tool("move", "Move or rename a file or directory", func(_ context.Context, in MoveDTO) (string, error) {
+		if err := f.root.MkdirAll(filepath.Dir(in.Destination), 0o755); err != nil {
+			return "", check(err)
+		}
+		return "moved to " + in.Destination, check(f.root.Rename(in.Source, in.Destination))
+	})
+}
+
+// FileInfo describes a file.
+func (f *FileSystem) FileInfo() gest.Route {
+	return gestmcp.Tool("file_info", "Get metadata of a file or directory", func(_ context.Context, in PathDTO) (Info, error) {
+		i, err := f.root.Stat(in.Path)
+		if err != nil {
+			return Info{}, check(err)
+		}
+		return describe(i), nil
+	}, mcp.WithReadOnlyHintAnnotation(true))
 }
