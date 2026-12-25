@@ -1,14 +1,12 @@
 {
   "name": "gest",
   "private": true,
+  "license": "MIT",
   "devDependencies": {
     "@release-it/conventional-changelog": "^8",
     "release-it": "^17"
   },
   "scripts": {
-    "release:lifecycle": "cd package/core/lifecycle && release-it",
-    "release:mcp": "cd package/extension/mcp && release-it",
-    "release:grpc": "cd package/extension/grpc && release-it",
-    "release:health": "cd package/technique/health && release-it"
+    "release": "./scripts/release.sh"
   }
 }

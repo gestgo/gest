@@ -1,5 +1,8 @@
 version: '3'
 
+# Every task covers all maintained modules. Limit it with MODULES:
+#   MODULES="core/gest extension/echo" task test
+
 tasks:
   default:
     desc: List all available tasks
@@ -7,13 +10,11 @@ tasks:
     cmds:
       - task --list
 
-  # ─── Setup ───────────────────────────────────────────────────────────────────
-
   install-tools:
-    desc: Install required Go development tools (goimports, golangci-lint, commitlint, lefthook)
+    desc: Install the development tools
     cmds:
       - go install golang.org/x/tools/cmd/goimports@latest
-      - go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
       - go install github.com/conventionalcommit/commitlint@latest
       - go install github.com/evilmartians/lefthook@latest
 
@@ -23,146 +24,39 @@ tasks:
       - lefthook install
 
   setup:
-    desc: Full project setup — install tools then install git hooks
+    desc: Install tools, then git hooks
     cmds:
       - task: install-tools
       - task: hooks:install
 
-  # ─── Format ──────────────────────────────────────────────────────────────────
-
   fmt:
-    desc: Format all Go code with goimports
+    desc: Format all modules
     cmds:
-      - goimports -local github.com/gestgo/gest -w ./package/common/config ./package/common/log ./package/core/lifecycle ./package/extension/mcp
+      - ./scripts/each.sh golangci-lint fmt ./...
 
-  fmt:check:
-    desc: Check formatting without modifying files (exits 1 if any file needs reformatting)
+  vet:
+    desc: Vet all modules
     cmds:
-      - |
-        unformatted=$(goimports -local github.com/gestgo/gest -l ./package/common/config ./package/common/log ./package/core/lifecycle ./package/extension/mcp)
-        if [ -n "$unformatted" ]; then
-          echo "Files need formatting:"
-          echo "$unformatted"
-          exit 1
-        fi
-        echo "All files are formatted correctly."
-
-  # ─── Lint ────────────────────────────────────────────────────────────────────
+      - ./scripts/each.sh go vet ./...
 
   lint:
-    desc: Run golangci-lint on all packages sequentially
+    desc: Lint all modules
     cmds:
-      - task: lint:config
-      - task: lint:log
-      - task: lint:lifecycle
-      - task: lint:mcp
+      - ./scripts/each.sh golangci-lint run --allow-parallel-runners ./...
 
-  lint:config:
-    desc: Lint package/common/config
-    dir: package/common/config
-    env:
-      GOWORK: "off"
+  test:
+    desc: Test all modules. Set GEST_RABBITMQ_URL and GEST_MONGO_URL to include those servers
     cmds:
-      - golangci-lint run --config ../../.golangci.yml ./...
-
-  lint:log:
-    desc: Lint package/common/log
-    dir: package/common/log
-    env:
-      GOWORK: "off"
-    cmds:
-      - golangci-lint run --config ../../.golangci.yml ./...
-
-  lint:lifecycle:
-    desc: Lint package/core/lifecycle
-    dir: package/core/lifecycle
-    env:
-      GOWORK: "off"
-    cmds:
-      - golangci-lint run --config ../../.golangci.yml ./...
-
-  lint:mcp:
-    desc: Lint package/extension/mcp
-    dir: package/extension/mcp
-    env:
-      GOWORK: "off"
-    cmds:
-      - golangci-lint run --config ../../../.golangci.yml ./...
-
-  # ─── Test ────────────────────────────────────────────────────────────────────
-
-  test:config:
-    desc: Run tests for package/common/config
-    dir: package/common/config
-    env:
-      GOWORK: "off"
-    cmds:
-      - go test ./...
-
-  test:log:
-    desc: Run tests for package/common/log
-    dir: package/common/log
-    env:
-      GOWORK: "off"
-    cmds:
-      - go test ./...
-
-  test:lifecycle:
-    desc: Run tests for package/core/lifecycle
-    dir: package/core/lifecycle
-    env:
-      GOWORK: "off"
-    cmds:
-      - go test ./...
-
-  # ─── CI Check ────────────────────────────────────────────────────────────────
+      - ./scripts/each.sh go test -race ./...
 
   check:
-    desc: Run full quality gate — fmt:check, lint, test
+    desc: Run the full quality gate
     cmds:
-      - task: fmt:check
+      - task: vet
       - task: lint
-      - task: test:config
-      - task: test:log
-      - task: test:lifecycle
+      - task: test
 
-  # ─── Release ─────────────────────────────────────────────────────────────────
-
-  release:config:
-    desc: "Release package/common/config. Usage: task release:config -- patch|minor|major"
+  release:
+    desc: "Release one module. Usage: task release -- extension/mcp patch"
     cmds:
-      - task: lint:config
-      - task: test:config
-      - npm run release:config -- {{.CLI_ARGS}}
-
-  release:log:
-    desc: "Release package/common/log. Usage: task release:log -- patch|minor|major"
-    cmds:
-      - task: lint:log
-      - task: test:log
-      - npm run release:log -- {{.CLI_ARGS}}
-
-  release:lifecycle:
-    desc: "Release package/core/lifecycle. Usage: task release:lifecycle -- patch|minor|major"
-    cmds:
-      - task: lint:lifecycle
-      - task: test:lifecycle
-      - npm run release:lifecycle -- {{.CLI_ARGS}}
-
-  release:mcp:
-    desc: "Release package/extension/mcp. Usage: task release:mcp -- patch|minor|major"
-    dir: package/extension/mcp
-    env:
-      GOWORK: "off"
-    cmds:
-      - go vet ./...
-      - npm run release:mcp -- {{.CLI_ARGS}}
-
-  release:grpc:
-    desc: "Release package/extension/grpc. Usage: task release:grpc -- patch|minor|major"
-    dir: package/extension/grpc
-    env:
-      GOWORK: "off"
-    cmds:
-      - go vet ./...
-      - npm run release:grpc -- {{.CLI_ARGS}}
+      - ./scripts/release.sh {{.CLI_ARGS}}

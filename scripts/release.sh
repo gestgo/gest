@@ -1,59 +1,27 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
-# Usage: ./scripts/release.sh <package> [patch|minor|major]
+# Releases one module: ./scripts/release.sh extension/mcp [patch|minor|major]
 #
-# Examples:
-#   ./scripts/release.sh lifecycle patch
-#   ./scripts/release.sh mcp minor
-#   ./scripts/release.sh grpc major
+# Modules require each other by version, so release in this order:
+#   1. core/gest, core/repository, common/*
+#   2. extension/* and technique/*
+#   3. extension/msg/* (they require extension/msg)
+#   4. cmd/gest, whose templates name the versions of new projects
+# The replace directives may stay: Go ignores them for users of the modules.
+set -euo pipefail
+cd "$(dirname "$0")/.."
 
-VALID_PACKAGES=("lifecycle" "mcp" "grpc")
-
-declare -A PACKAGE_PATHS=(
-  ["lifecycle"]="package/core/lifecycle"
-  ["mcp"]="package/extension/mcp"
-  ["grpc"]="package/extension/grpc"
-)
-
-usage() {
-  echo "Usage: $0 <package> [patch|minor|major]"
-  echo ""
-  echo "Packages: ${VALID_PACKAGES[*]}"
-  exit 1
-}
-
-# Validate args
-if [[ $# -lt 1 ]]; then
-  usage
-fi
-
-PACKAGE="$1"
-VERSION_TYPE="${2:-}"
-
-# Check package is valid
-if [[ ! " ${VALID_PACKAGES[*]} " =~ " ${PACKAGE} " ]]; then
-  echo "Error: unknown package '${PACKAGE}'"
-  echo "Valid packages: ${VALID_PACKAGES[*]}"
+module="${1:-}"
+dir="package/$module"
+[[ "$module" == cmd/gest ]] && dir=cmd/gest
+if [[ -z "$module" || ! -f "$dir/go.mod" ]]; then
+  echo "Usage: $0 <module> [patch|minor|major]" >&2
+  echo "Modules:" >&2
+  find package cmd -name go.mod -exec dirname {} \; | sed 's|^package/|  |' | sort >&2
   exit 1
 fi
+shift
 
-PKG_PATH="${PACKAGE_PATHS[$PACKAGE]}"
-
-echo "==> Releasing package: ${PACKAGE} (${PKG_PATH})"
-
-# Run vet and tests before release
-echo "==> go vet ./..."
-(cd "${PKG_PATH}" && GOWORK=off go vet ./...)
-
-echo "==> go test ./..."
-(cd "${PKG_PATH}" && GOWORK=off go test ./...) || true
-
-# Build release-it args
-RELEASE_ARGS=()
-if [[ -n "${VERSION_TYPE}" ]]; then
-  RELEASE_ARGS+=("${VERSION_TYPE}")
-fi
-
-echo "==> Running release-it..."
-npm run "release:${PACKAGE}" -- "${RELEASE_ARGS[@]+"${RELEASE_ARGS[@]}"}"
+cd "$dir"
+GOWORK=off go vet ./...
+GOWORK=off go test ./...
+npx release-it "$@"

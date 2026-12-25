@@ -1,29 +1,28 @@
+version: "2"
 run:
   timeout: 5m
-
 linters:
   enable:
-    - govet
-    - errcheck
-    - staticcheck
-    - ineffassign
-    - unused
     - revive
-    - goimports
-  disable-all: false
-
-linters-settings:
-  goimports:
-    local-prefixes: github.com/gestgo/gest
-  revive:
-    severity: warning
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: unused-parameter
+  exclusions:
     rules:
-      - name: exported
-        severity: warning
-      - name: unused-parameter
-        severity: warning
-
+      # Tests may ignore the errors of clean-up calls.
+      - path: _test\.go
+        linters: [errcheck]
+      - path: _test\.go
+        linters: [revive]
+        text: unused-parameter
+formatters:
+  enable:
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [github.com/gestgo/gest]
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
-  exclude-use-default: false

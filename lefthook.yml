@@ -1,15 +1,12 @@
 pre-commit:
   parallel: true
   commands:
+    vet:
+      glob: "*.go"
+      run: ./scripts/each.sh go vet ./...
     fmt:
       glob: "*.go"
-      run: goimports -w {staged_files}
-    lint:
-      glob: "*.go"
-      run: golangci-lint run {staged_files}
-    test:
-      glob: "*.go"
-      run: go test ./...
+      run: golangci-lint fmt --diff {staged_files}
 
 commit-msg:
   commands:
