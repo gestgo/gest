@@ -23,7 +23,7 @@ type transport struct{}
 
 func (transport) Kinds() []gest.Kind {
 	return []gest.Kind{gest.KindHTTP, gest.KindGRPC, gest.KindRequest, gest.KindEvent, gest.KindLocal,
-		gest.KindCron, gest.KindJob, gest.KindMCP, gest.KindWS}
+		gest.KindCron, gest.KindJob, gest.KindMCP, gest.KindWS, gest.KindGraphQL, gest.KindCommand, gest.KindQuery}
 }
 func (transport) Mount(*gest.Runtime, []*gest.Route) error { return nil }
 func (transport) Start(context.Context) error              { return nil }

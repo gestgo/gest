@@ -20,6 +20,9 @@ const (
 	KindJob     Kind = "job"
 	KindMCP     Kind = "mcp"
 	KindWS      Kind = "ws"
+	KindGraphQL Kind = "graphql"
+	KindCommand Kind = "command" // CQRS, inside the process
+	KindQuery   Kind = "query"   // CQRS, inside the process
 )
 
 // Empty is the input or output type of handlers that have none.
