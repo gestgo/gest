@@ -96,8 +96,6 @@ Each directory is a separate Go module below `github.com/gestgo/gest/package/`, 
 - [example/grpc-greeter](example/grpc-greeter): the same guard over gRPC and HTTP
 - [example/mcp-filesystem](example/mcp-filesystem): an MCP server over stdio
 
-The other examples and `template/` still use the 2023 API and its published versions.
-
 ## Development
 
 ```sh
