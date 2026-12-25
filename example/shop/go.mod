@@ -7,6 +7,7 @@ require (
 	github.com/gestgo/gest/package/core/gest v0.1.0
 	github.com/gestgo/gest/package/extension/echo v0.1.0
 	github.com/gestgo/gest/package/extension/event v0.1.0
+	github.com/gestgo/gest/package/extension/graphql v0.1.0
 	github.com/gestgo/gest/package/extension/mcp v0.1.0
 	github.com/gestgo/gest/package/extension/openapi v0.1.0
 	github.com/gestgo/gest/package/extension/schedule v0.1.0
@@ -23,6 +24,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6 // indirect
 	github.com/google/jsonschema-go v0.4.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/graphql-go/graphql v0.8.1 // indirect
 	github.com/labstack/echo/v4 v4.16.6 // indirect
 	github.com/labstack/gommon v0.5.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
@@ -48,6 +50,7 @@ replace (
 	github.com/gestgo/gest/package/core/gest => ../../package/core/gest
 	github.com/gestgo/gest/package/extension/echo => ../../package/extension/echo
 	github.com/gestgo/gest/package/extension/event => ../../package/extension/event
+	github.com/gestgo/gest/package/extension/graphql => ../../package/extension/graphql
 	github.com/gestgo/gest/package/extension/mcp => ../../package/extension/mcp
 	github.com/gestgo/gest/package/extension/openapi => ../../package/extension/openapi
 	github.com/gestgo/gest/package/extension/schedule => ../../package/extension/schedule

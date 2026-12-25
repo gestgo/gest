@@ -4,6 +4,7 @@ package orders
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/gestgo/gest/package/core/gest"
 	"github.com/gestgo/gest/package/extension/event"
+	"github.com/gestgo/gest/package/extension/graphql"
 	"github.com/gestgo/gest/package/extension/mcp"
 	"github.com/gestgo/gest/package/extension/openapi"
 	"github.com/gestgo/gest/package/extension/schedule"
@@ -110,10 +112,18 @@ func (s *Service) FindOne(ctx context.Context, in FindDTO) (Order, error) {
 	return Order{}, gest.NotFound("order %s not found", in.ID)
 }
 
+// List returns the orders of the caller.
+func (s *Service) List(ctx context.Context, _ gest.Empty) ([]Order, error) {
+	u, _ := gest.PrincipalFrom[User](ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.DeleteFunc(slices.Clone(s.orders), func(o Order) bool { return o.Buyer != u.Name }), nil
+}
+
 // Check implements health.Indicator.
 func (s *Service) Check(context.Context) health.IndicatorResult { return health.Up("orders", nil) }
 
-// Controller exposes the same service over HTTP, WebSocket and MCP.
+// Controller exposes the same service over HTTP, GraphQL, WebSocket and MCP.
 type Controller struct {
 	gest.Controller `path:"/orders"`
 	s               *Service
@@ -130,6 +140,14 @@ func (c *Controller) Create() gest.Route {
 // FindOne handles GET /orders/{id}.
 func (c *Controller) FindOne() gest.Route {
 	return gest.Get("/{id}", c.s.FindOne).Guards(AuthGuard).With(openapi.Secure("token"))
+}
+
+// Orders is the GraphQL query orders.
+func (c *Controller) Orders() gest.Route { return graphql.Query("orders", c.s.List).Guards(AuthGuard) }
+
+// CreateOrder is the GraphQL mutation createOrder.
+func (c *Controller) CreateOrder() gest.Route {
+	return graphql.Mutation("createOrder", c.s.Create).Guards(AuthGuard)
 }
 
 // CreateBySocket handles the WebSocket event orders.create.

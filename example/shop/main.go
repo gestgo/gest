@@ -1,16 +1,18 @@
-// Command shop is one service reached over HTTP, WebSocket, MCP, internal
+// Command shop is one service reached over HTTP, GraphQL, WebSocket, MCP, internal
 // events and a schedule. All of them share the same guard and services.
 package main
 
 import (
 	"flag"
 	"log/slog"
+	"net/http"
 
 	"shop/orders"
 
 	"github.com/gestgo/gest/package/core/gest"
 	"github.com/gestgo/gest/package/extension/echo"
 	"github.com/gestgo/gest/package/extension/event"
+	"github.com/gestgo/gest/package/extension/graphql"
 	"github.com/gestgo/gest/package/extension/mcp"
 	"github.com/gestgo/gest/package/extension/openapi"
 	"github.com/gestgo/gest/package/extension/schedule"
@@ -26,7 +28,11 @@ func AppModule(p Ports) *gest.Module {
 	return gest.NewModule("app", gest.Imports(
 		orders.Module,
 		health.Module(func(s *orders.Service) []health.Indicator { return []health.Indicator{s} }, orders.Module),
-		echo.Module(echo.Config{Port: p.HTTP}),
+		// GraphQL shares the port of the HTTP API.
+		graphql.Module(graphql.Config{NoListen: true}),
+		echo.ModuleFrom(func(g *graphql.Server) echo.Config {
+			return echo.Config{Port: p.HTTP, Handlers: map[string]http.Handler{"/graphql": g}}
+		}),
 		ws.Module(ws.Config{Port: p.WS, Authenticate: orders.AuthenticateRequest}),
 		mcp.Module(mcp.Config{Name: "shop", Version: "0.1.0", Transport: mcp.HTTP, Port: p.MCP}),
 		openapi.Module(openapi.Config{Title: "shop", Version: "0.1.0", Security: map[string]openapi.SecurityScheme{"token": openapi.Bearer()}}),

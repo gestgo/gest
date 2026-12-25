@@ -32,6 +32,8 @@ MCP       ─┘   Context       └──────────────�
 | `@Cron()` | `schedule.Cron` | Không |
 | `@Processor()` của BullMQ | `queue.Process` | Không |
 | `@SubscribeMessage()` | `ws.On` | Tùy handler |
+| `@Query()`, `@Mutation()`, `@ResolveField()` | `graphql.Query`, `graphql.Mutation`, `graphql.Field` | Có |
+| `@CommandHandler()`, `@QueryHandler()` | `cqrs.OnCommand`, `cqrs.OnQuery` | Có |
 | Không có sẵn trong lõi NestJS | `mcp.Tool` | Có |
 
 ### HTTP
@@ -173,16 +175,19 @@ Mỗi field mô tả bằng tag `jsonschema:"mô tả"`. Field không có `omite
 | `core/repository` | Module riêng, API mới |
 | `health` | Thêm `health.Module`; `HealthReport` thành `Report`, `HealthStatus` thành `Status` |
 | `config`, `log`, `version` | Giữ. Sửa lỗi loader của `config`, `WithZapOptions` và module Fx của `log` |
-| Chưa có | `extension/event`, `extension/openapi`, `gesttest`, CLI `cmd/gest` |
+| Chưa có | `extension/event`, `extension/openapi`, `extension/graphql`, `extension/cqrs`, `gesttest`, CLI `cmd/gest` |
 
-## 6. OpenAPI và CLI
+## 6. OpenAPI, CLI, GraphQL và CQRS
 
 - `openapi.Module` tạo tài liệu OpenAPI 3.1 từ kiểu dữ liệu và tag `validate` của route HTTP, nên tài liệu không lệch với code. `openapi.Secure` chỉ ghi vào tài liệu; việc kiểm tra quyền vẫn do guard. Trang `/docs` tải Swagger UI từ unpkg.com; đặt `NoUI` nếu không muốn.
 - `gest new` tạo project, `gest generate` tạo resource, module, controller, service, guard, interceptor, pipe, filter và tự thêm module mới vào `internal/app/module.go`. Lệnh không ghi đè file có sẵn. Test của CLI build và chạy test của chính project được tạo ra.
 
+- `graphql.Module` tạo schema từ kiểu Go. Con trỏ là trường có thể `null`; tham số chỉ bắt buộc khi `validate` có `required`. Độ sâu, số trường và độ dài truy vấn đều có giới hạn. `graphql.Field` chạy một lần cho mỗi object trong danh sách.
+- `cqrs`: mỗi command hoặc query là một struct có đúng một handler, chạy ngay trong goroutine của bên gọi và giữ nguyên người dùng đã xác thực. Saga là một `event.On` gọi `cqrs.Execute`.
+
 ## 7. Phần còn thiếu
 
-- GraphQL.
+- GraphQL subscription và gộp truy vấn (DataLoader) cho `graphql.Field`.
 - Kafka chỉ mới test với broker giả lập, S3 chỉ mới test với server HTTP giả lập.
 
 **Bộ test chung:** `gesttest.TestTransport` kiểm tra guard chặn, dữ liệu sai, handler lỗi, panic và tắt êm. `msgtest.Suite` kiểm tra driver của broker. Transport hoặc driver mới phải chạy qua các bộ này.

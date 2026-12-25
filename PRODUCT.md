@@ -43,6 +43,7 @@
 | Testing | `gesttest`: thay provider, gọi route không cần mở cổng | |
 | Cache, database, storage, i18n, health | Có | |
 | CLI | `gest new`, `gest generate` | |
+| GraphQL, CQRS | `extension/graphql`, `extension/cqrs` | Subscription, DataLoader |
 | OpenAPI | `openapi.Module`, có Swagger UI | |
 
 Còn thiếu để phát hành: trang tài liệu, và bản phát hành đầu tiên của các module.
@@ -62,16 +63,14 @@ Còn thiếu để phát hành: trang tài liệu, và bản phát hành đầu 
 
 **Cam kết hỗ trợ trong v0.1:** lõi, HTTP, gRPC, NATS, OpenAPI, CLI, event trong tiến trình và testing.
 
-**Có code nhưng ghi "thử nghiệm":** RabbitMQ, Kafka, Redis Pub/Sub, cron, job queue, MCP, WebSocket và các module tích hợp. Phát hành cùng lúc, chưa cam kết giữ API.
-
-**Không nằm trong v0.1:** GraphQL, CQRS.
+**Có code nhưng ghi "thử nghiệm":** RabbitMQ, Kafka, Redis Pub/Sub, cron, job queue, MCP, WebSocket, GraphQL, CQRS và các module tích hợp. Phát hành cùng lúc, chưa cam kết giữ API.
 
 ### Các mục tiêu tiếp theo
 
 | Phiên bản | Mục tiêu | Điều kiện bắt đầu |
 |---|---|---|
 | v0.2 | Microservice ổn định: cron, job queue, health chuyển từ "thử nghiệm" sang hỗ trợ chính thức | v0.1 đạt mục tiêu |
-| v0.3 | MCP, WebSocket, database và cache được hỗ trợ chính thức; GraphQL nếu có nhu cầu | Chọn theo yêu cầu của người dùng thật |
+| v0.3 | MCP, WebSocket, database và cache được hỗ trợ chính thức; GraphQL subscription nếu có nhu cầu | Chọn theo yêu cầu của người dùng thật |
 | v1.0 | Cam kết giữ tương thích API | Ít nhất 5 service thật, API ổn định 3 tháng |
 
 ## 4. Product Strategy

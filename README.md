@@ -63,6 +63,8 @@ Guards, interceptors, pipes and filters do not know which transport a call came 
 | `@Processor()` | `queue.Process` |
 | `@SubscribeMessage()` | `ws.On` |
 | `Test.createTestingModule()` | `gesttest.New` |
+| `@Query()`, `@Mutation()`, `@ResolveField()` | `graphql.Query`, `graphql.Mutation`, `graphql.Field` |
+| `@CommandHandler()`, `@QueryHandler()` | `cqrs.OnCommand`, `cqrs.OnQuery` |
 | `@nestjs/swagger` | `openapi.Module` |
 | `nest new`, `nest generate` | `gest new`, `gest generate` |
 
@@ -75,6 +77,8 @@ Each directory is a separate Go module below `github.com/gestgo/gest/package/`, 
 | `core/gest` | Modules, controllers, pipeline, errors, life cycle, testing (`gesttest`) |
 | `extension/echo` | HTTP |
 | `extension/grpc` | gRPC, unary and streaming |
+| `extension/graphql` | GraphQL, with the schema derived from Go types; no subscriptions |
+| `extension/cqrs` | Command and query handlers inside the process |
 | `extension/openapi` | OpenAPI 3.1 document and Swagger UI, derived from the routes |
 | `extension/ws` | WebSocket |
 | `extension/mcp` | MCP tools for AI agents, over stdio or Streamable HTTP |
@@ -92,7 +96,7 @@ Each directory is a separate Go module below `github.com/gestgo/gest/package/`, 
 
 ## Examples
 
-- [example/shop](example/shop): one service over HTTP, WebSocket and MCP, with events, a schedule, health checks and tests
+- [example/shop](example/shop): one service over HTTP, GraphQL, WebSocket and MCP, with events, a schedule, health checks and tests
 - [example/grpc-greeter](example/grpc-greeter): the same guard over gRPC and HTTP
 - [example/mcp-filesystem](example/mcp-filesystem): an MCP server over stdio
 

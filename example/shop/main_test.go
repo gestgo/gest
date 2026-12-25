@@ -91,6 +91,14 @@ func TestAllTransports(t *testing.T) {
 			t.Errorf("%s %s = %d %s, want %d", tc.method, tc.path, status, body, tc.status)
 		}
 	}
+	for query, want := range map[string]string{
+		`{"query":"{orders{item amount}}"}`:                          `{"data":{"orders":[{"amount":2,"item":"tea"}]}}`,
+		`{"query":"mutation{createOrder(item:\"x\",amount:0){id}}"}`: `"code":"bad_input"`,
+	} {
+		if status, body := request("POST", "/graphql", "an-token", query); status != 200 || !strings.Contains(body, want) {
+			t.Errorf("%s = %d %s", query, status, body)
+		}
+	}
 	var msg struct {
 		Event string
 		Data  json.RawMessage
