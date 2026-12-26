@@ -46,7 +46,7 @@
 | GraphQL, CQRS | `extension/graphql`, `extension/cqrs` | Subscription, DataLoader |
 | OpenAPI | `openapi.Module`, có Swagger UI | |
 
-Trang tài liệu: <https://gestgo.github.io/>. Còn thiếu: bản phát hành đầu tiên của các module theo API mới.
+Trang tài liệu: <https://gestgo.github.io/>. Bản thử `v0.1.0-rc.1` của cả 28 module đã phát hành ngày 2026-12-26.
 
 ## 3. Product Goal
 
@@ -153,7 +153,7 @@ Lỗi ở bất kỳ bước nào từ Guard trở đi → Exception filter
 | Giai đoạn | Kết quả | Trạng thái |
 |---|---|---|
 | **1. Lõi và transport** | Module, controller, chuỗi xử lý, các transport, testing | Xong phần code |
-| **2. Nền** | `LICENSE`, CI chạy xanh, phát hành bản thử của từng module | Có `LICENSE`, CI chạy xanh; `v0.1.0-rc.1` đã chuẩn bị, chờ duyệt để đẩy tag |
+| **2. Nền** | `LICENSE`, CI chạy xanh, phát hành bản thử của từng module | Có `LICENSE`, CI chạy xanh; đã phát hành `v0.1.0-rc.1` ngày 2026-12-26 |
 | **3. Trải nghiệm** | CLI, OpenAPI, tài liệu đối chiếu NestJS | Xong |
 | **4. Dùng thật** | 5 lập trình viên NestJS làm thử bài CRUD, 2 service thật, phát hành v0.1 | Hoãn đến khi đủ chức năng |
 

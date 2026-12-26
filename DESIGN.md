@@ -1,6 +1,6 @@
 # Gest: Thiết kế tổng thể các transport và module
 
-> Trạng thái: đã có code và test cho toàn bộ module ở mục 5, chưa phát hành.
+> Trạng thái: đã có code và test cho toàn bộ module ở mục 5, đã phát hành bản thử `v0.1.0-rc.1`.
 > Cập nhật: 2026-12-26. Đọc [PRODUCT.md](PRODUCT.md) trước để biết mục tiêu và phạm vi.
 
 ## 1. Ý tưởng chính
