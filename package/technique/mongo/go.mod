@@ -3,7 +3,7 @@ module github.com/gestgo/gest/package/technique/mongo
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/repository v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/repository v0.1.0-rc.2
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 )
 

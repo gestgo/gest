@@ -4,15 +4,15 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.17
-	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/event v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/graphql v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/mcp v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/openapi v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/schedule v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/ws v0.1.0-rc.1
-	github.com/gestgo/gest/package/technique/health v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/event v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/graphql v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/mcp v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/openapi v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/schedule v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/ws v0.1.0-rc.2
+	github.com/gestgo/gest/package/technique/health v0.1.0-rc.2
 	github.com/mark3labs/mcp-go v1.10.0
 	go.uber.org/fx v1.24.0
 )

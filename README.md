@@ -2,12 +2,12 @@
 
 A backend framework for Go in the style of NestJS: modules, dependency injection and one request pipeline for every transport. It is built on [Uber Fx](https://github.com/uber-go/fx).
 
-> **Status:** pre-release. `v0.1.0-rc.1` is out for trying, and the API may still change. Requires Go 1.26 or later.
+> **Status:** pre-release. `v0.1.0-rc.2` is out for trying, and the API may still change. Requires Go 1.26 or later.
 
 ## Start
 
 ```sh
-go install github.com/gestgo/gest/cmd/gest@v0.1.0-rc.1
+go install github.com/gestgo/gest/cmd/gest@v0.1.0-rc.2
 
 gest new github.com/me/shop
 cd shop

@@ -3,8 +3,8 @@ module github.com/gestgo/gest/package/extension/msg/kafka
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.2
 	github.com/twmb/franz-go v1.22.5
 	github.com/twmb/franz-go/pkg/kadm v1.20.1
 	github.com/twmb/franz-go/pkg/kfake v0.0.0-20261223045904-d440928ec96b

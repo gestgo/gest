@@ -3,9 +3,9 @@ module grpc-greeter
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/grpc v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/grpc v0.1.0-rc.2
 	go.uber.org/fx v1.24.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12

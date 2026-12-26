@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	github.com/alicebob/miniredis/v2 v2.41.0
-	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.2
 	github.com/redis/go-redis/v9 v9.24.1
 )
 

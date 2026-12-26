@@ -3,8 +3,8 @@ module github.com/gestgo/gest/package/extension/openapi
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
-	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.1
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.2
+	github.com/gestgo/gest/package/extension/echo v0.1.0-rc.2
 	github.com/pb33f/libopenapi v0.46.0
 	github.com/pb33f/libopenapi-validator v0.17.1
 	go.uber.org/fx v1.24.0
