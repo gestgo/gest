@@ -3,7 +3,7 @@ module github.com/gestgo/gest/package/technique/gorm
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/repository v0.1.0
+	github.com/gestgo/gest/package/core/repository v0.1.0-rc.1
 	github.com/glebarez/sqlite v1.11.0
 	gorm.io/gorm v1.31.2
 )

@@ -2,7 +2,7 @@ module github.com/gestgo/gest/package/extension/schedule
 
 go 1.26.0
 
-require github.com/gestgo/gest/package/core/gest v0.1.0
+require github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
 
 require (
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect

@@ -1,7 +1,7 @@
 # Gest: Vision, Product Goal và Strategy
 
 > Trạng thái: bản nháp, chờ maintainer duyệt.
-> Cập nhật: 2026-12-26, dựa trên code trong nhánh `docs/product-strategy`.
+> Cập nhật: 2026-12-26, dựa trên code trong nhánh `develop`.
 > Thiết kế kỹ thuật của từng transport và module: [DESIGN.md](DESIGN.md).
 > Mục có nhãn **[Giả định]** chưa được kiểm chứng với người dùng thật.
 
@@ -46,7 +46,7 @@
 | GraphQL, CQRS | `extension/graphql`, `extension/cqrs` | Subscription, DataLoader |
 | OpenAPI | `openapi.Module`, có Swagger UI | |
 
-Còn thiếu để phát hành: trang tài liệu, và bản phát hành đầu tiên của các module.
+Trang tài liệu: <https://gestgo.github.io/>. Còn thiếu: bản phát hành đầu tiên của các module theo API mới.
 
 ## 3. Product Goal
 
@@ -57,8 +57,8 @@ Còn thiếu để phát hành: trang tài liệu, và bản phát hành đầu 
 | Chỉ số | Hiện tại | Mục tiêu |
 |---|---|---|
 | Thời gian làm xong bài CRUD theo tài liệu, đo trên 5 lập trình viên NestJS | Chưa đo được | Ít nhất 4 trên 5 người ≤ 30 phút |
-| Khái niệm lõi có code, test và trang tài liệu: module, provider, controller, pipe, guard, interceptor, exception filter, testing | 8 trên 8 có code và test, chưa có trang tài liệu | 8 trên 8 |
-| Guard, interceptor và filter chạy trên cả HTTP và gRPC mà không sửa code | Có test, CI chưa chạy lần nào | Có, được kiểm tra trong CI |
+| Khái niệm lõi có code, test và trang tài liệu: module, provider, controller, pipe, guard, interceptor, exception filter, testing | 8 trên 8 có code, test và trang tài liệu | 8 trên 8 |
+| Guard, interceptor và filter chạy trên cả HTTP và gRPC mà không sửa code | Có, CI kiểm tra mỗi lần push | Có, được kiểm tra trong CI |
 | Service thật dùng gest, không tính example | Chưa ghi nhận | 2, gồm ít nhất 1 ngoài nhóm maintainer |
 
 **Cam kết hỗ trợ trong v0.1:** lõi, HTTP, gRPC, NATS, OpenAPI, CLI, event trong tiến trình và testing.
@@ -153,8 +153,8 @@ Lỗi ở bất kỳ bước nào từ Guard trở đi → Exception filter
 | Giai đoạn | Kết quả | Trạng thái |
 |---|---|---|
 | **1. Lõi và transport** | Module, controller, chuỗi xử lý, các transport, testing | Xong phần code |
-| **2. Nền** | `LICENSE`, CI chạy xanh, phát hành bản thử của từng module | Có `LICENSE` và file CI; chưa chạy CI, chưa phát hành |
-| **3. Trải nghiệm** | CLI, OpenAPI, tài liệu đối chiếu NestJS | Có CLI, OpenAPI và bảng đối chiếu trong README; chưa có trang tài liệu |
+| **2. Nền** | `LICENSE`, CI chạy xanh, phát hành bản thử của từng module | Có `LICENSE`, CI chạy xanh; `v0.1.0-rc.1` đã chuẩn bị, chờ duyệt để đẩy tag |
+| **3. Trải nghiệm** | CLI, OpenAPI, tài liệu đối chiếu NestJS | Xong |
 | **4. Dùng thật** | 5 lập trình viên NestJS làm thử bài CRUD, 2 service thật, phát hành v0.1 | Hoãn đến khi đủ chức năng |
 
 ### Rủi ro và điểm dừng

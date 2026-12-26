@@ -56,6 +56,11 @@ tasks:
       - task: lint
       - task: test
 
+  release:all:
+    desc: "Release every module with one version. Usage: task release:all -- prepare v0.1.0-rc.1"
+    cmds:
+      - ./scripts/release-all.sh {{.CLI_ARGS}}
+
   release:
     desc: "Release one module. Usage: task release -- extension/mcp patch"
     cmds:

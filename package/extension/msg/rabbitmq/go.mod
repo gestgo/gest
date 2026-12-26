@@ -3,8 +3,8 @@ module github.com/gestgo/gest/package/extension/msg/rabbitmq
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0
-	github.com/gestgo/gest/package/extension/msg v0.1.0
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
+	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.1
 )
 
 require (

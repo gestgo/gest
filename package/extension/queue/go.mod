@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/alicebob/miniredis/v2 v2.41.0
-	github.com/gestgo/gest/package/core/gest v0.1.0
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
 	github.com/hibiken/asynq v0.26.0
 	go.uber.org/fx v1.24.0
 )

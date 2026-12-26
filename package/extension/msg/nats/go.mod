@@ -3,8 +3,8 @@ module github.com/gestgo/gest/package/extension/msg/nats
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0
-	github.com/gestgo/gest/package/extension/msg v0.1.0
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
+	github.com/gestgo/gest/package/extension/msg v0.1.0-rc.1
 	github.com/nats-io/nats-server/v2 v2.12.3
 	github.com/nats-io/nats.go v1.56.0
 )

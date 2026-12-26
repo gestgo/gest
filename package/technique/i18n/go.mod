@@ -3,7 +3,7 @@ module github.com/gestgo/gest/package/technique/i18n
 go 1.26.0
 
 require (
-	github.com/gestgo/gest/package/core/gest v0.1.0
+	github.com/gestgo/gest/package/core/gest v0.1.0-rc.1
 	github.com/go-playground/locales v0.14.2
 	github.com/go-playground/universal-translator v0.18.2
 	golang.org/x/text v0.43.0
