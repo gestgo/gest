@@ -167,7 +167,7 @@ func (s Suite) events(t *testing.T, ephemeral bool) {
 	}
 	gesttest.TestTransport(t, gesttest.Conformance{
 		OneWay:  true,
-		Modules: []*gest.Module{msg.Module(msg.Config{Service: "svc", Driver: d})},
+		Modules: []*gest.Module{msg.Module(msg.Config{Service: "svc-" + sub, Driver: d})},
 		Route: func(h func(context.Context, string) (string, error)) gest.Route {
 			return msg.Event(sub, func(ctx context.Context, in payload) error { _, err := h(ctx, in.Name); return err }).With(opts...)
 		},
@@ -186,7 +186,7 @@ func (s Suite) retries(t *testing.T) {
 	var flaky, hopeless, invalid atomic.Int32
 	dead := make(chan msg.Delivery, 10)
 	d := s.New(t, sub, dlq)
-	start(t, app("svc", d, func() *routes {
+	start(t, app("svc-"+sub, d, func() *routes {
 		return &routes{
 			a: msg.Event(sub, func(_ context.Context, in payload) error {
 				switch in.Name {
@@ -259,7 +259,12 @@ func (s Suite) groups(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	gesttest.Eventually(t, "both groups", func() bool { return mail.Load() >= n && audit.Load() >= n })
+	// Kafka waits several seconds for a new group to gather its members.
+	for deadline := time.Now().Add(20 * time.Second); mail.Load() < n || audit.Load() < n; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			break
+		}
+	}
 	time.Sleep(100 * time.Millisecond)
 	if mail.Load() != n || audit.Load() != n {
 		t.Errorf("mail %d, audit %d, want %d each", mail.Load(), audit.Load(), n)

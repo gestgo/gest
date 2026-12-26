@@ -117,10 +117,10 @@ func Call[Out any](app *App, name string, in any, opts ...CallOption) (Out, erro
 	return typed, nil
 }
 
-// Eventually polls cond until it holds or five seconds pass.
+// Eventually polls cond until it holds or 15 seconds pass.
 func Eventually(t testing.TB, what string, cond func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
 		if cond() {
 			return
 		}

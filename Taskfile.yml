@@ -45,7 +45,7 @@ tasks:
       - ./scripts/each.sh golangci-lint run --allow-parallel-runners ./...
 
   test:
-    desc: Test all modules. Set GEST_RABBITMQ_URL and GEST_MONGO_URL to include those servers
+    desc: Test all modules. Set GEST_RABBITMQ_URL, GEST_MONGO_URL, GEST_KAFKA_BROKERS and GEST_S3_ENDPOINT to include those servers
     cmds:
       - ./scripts/each.sh go test -race ./...
 

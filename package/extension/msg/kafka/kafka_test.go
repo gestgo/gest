@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -19,8 +20,12 @@ import (
 	"github.com/gestgo/gest/package/extension/msg/msgtest"
 )
 
+// brokers returns the servers of GEST_KAFKA_BROKERS, or of a fake cluster.
 func brokers(t *testing.T) []string {
 	t.Helper()
+	if s := os.Getenv("GEST_KAFKA_BROKERS"); s != "" {
+		return strings.Split(s, ",")
+	}
 	c, err := kfake.NewCluster(kfake.NumBrokers(1), kfake.SleepOutOfOrder())
 	if err != nil {
 		t.Fatal(err)
@@ -44,13 +49,14 @@ func TestSuite(t *testing.T) {
 
 type ordered struct {
 	gest.Controller
-	mu   sync.Mutex
-	seen []string
+	topic string
+	mu    sync.Mutex
+	seen  []string
 }
 
 func (o *ordered) Handle() gest.Route {
 	failed := false
-	return msg.Event("orders", func(_ context.Context, s string) error {
+	return msg.Event(o.topic, func(_ context.Context, s string) error {
 		o.mu.Lock()
 		defer o.mu.Unlock()
 		if s == "3" && !failed {
@@ -63,15 +69,15 @@ func (o *ordered) Handle() gest.Route {
 }
 
 func TestKeyKeepsOrderAcrossRetries(t *testing.T) {
-	d := driver(brokers(t), "orders")
-	o := &ordered{}
+	o := &ordered{topic: fmt.Sprintf("orders-%d", time.Now().UnixNano())}
+	d := driver(brokers(t), o.topic)
 	var c *msg.Client
-	gesttest.Start(t, gest.NewModule("m", gest.Imports(msg.Module(msg.Config{Service: "s", Driver: d})),
+	gesttest.Start(t, gest.NewModule("m", gest.Imports(msg.Module(msg.Config{Service: o.topic, Driver: d})),
 		gest.Controllers(func(client *msg.Client) *ordered { c = client; return o })))
 	want := ""
 	for i := range 10 {
 		want += fmt.Sprint(i)
-		if err := c.Emit(context.Background(), "orders", fmt.Sprint(i), msg.Key("k")); err != nil {
+		if err := c.Emit(context.Background(), o.topic, fmt.Sprint(i), msg.Key("k")); err != nil {
 			t.Fatal(err)
 		}
 	}

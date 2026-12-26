@@ -1,8 +1,10 @@
 package storage_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -12,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/iotest"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -109,4 +113,59 @@ func TestS3(t *testing.T) {
 	check(t, storage.NewS3(s3.New(s3.Options{BaseEndpoint: &srv.URL, Region: "x", UsePathStyle: true,
 		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
 		Credentials:                credentials.NewStaticCredentialsProvider("a", "b", "")}), "bucket"))
+}
+
+// TestS3Server runs against a real server, such as MinIO.
+func TestS3Server(t *testing.T) {
+	endpoint := os.Getenv("GEST_S3_ENDPOINT")
+	if endpoint == "" {
+		t.Skip("set GEST_S3_ENDPOINT to run, for example http://localhost:9000 of a MinIO with its default credentials")
+	}
+	ctx := context.Background()
+	client := s3.New(s3.Options{BaseEndpoint: &endpoint, Region: "us-east-1", UsePathStyle: true,
+		Credentials: credentials.NewStaticCredentialsProvider("minioadmin", "minioadmin", "")})
+	bucket := fmt.Sprintf("gest-%d", time.Now().UnixNano())
+	if _, err := client.CreateBucket(ctx, &s3.CreateBucketInput{Bucket: &bucket}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket}) })
+	s := storage.NewS3(client, bucket)
+	check(t, s)
+
+	large := bytes.Repeat([]byte("0123456789abcdef"), 20<<20/16) // uploaded in parts
+	for name, body := range map[string][]byte{"large.bin": large, "empty": nil, "hồ sơ/a b+c%2F#?.txt": []byte("x")} {
+		// A reader that is only a reader, like the body of a request.
+		if err := s.Save(ctx, name, io.MultiReader(bytes.NewReader(body))); err != nil {
+			t.Errorf("save %s: %v", name, err)
+			continue
+		}
+		r, err := s.Open(ctx, name)
+		if err != nil {
+			t.Errorf("open %s: %v", name, err)
+			continue
+		}
+		if got, err := io.ReadAll(r); err != nil || !bytes.Equal(got, body) {
+			t.Errorf("%s: read %d bytes, want %d: %v", name, len(got), len(body), err)
+		}
+		r.Close()
+		if err := s.Delete(ctx, name); err != nil {
+			t.Error(err)
+		}
+	}
+
+	// A failed upload leaves nothing behind.
+	broken := io.MultiReader(bytes.NewReader(large), iotest.ErrReader(errors.New("connection lost")))
+	if err := s.Save(ctx, "broken", broken); err == nil {
+		t.Error("a broken upload succeeded")
+	}
+	if _, err := s.Open(ctx, "broken"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("open after a broken upload: %v", err)
+	}
+	parts, err := client.ListMultipartUploads(ctx, &s3.ListMultipartUploadsInput{Bucket: &bucket, Prefix: aws.String("broken")})
+	if err != nil || len(parts.Uploads) != 0 {
+		t.Errorf("unfinished uploads = %v, %v", parts, err)
+	}
+	if _, err := storage.NewS3(client, bucket+"-missing").Open(ctx, "x"); err == nil || errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a missing bucket looks like a missing file: %v", err)
+	}
 }

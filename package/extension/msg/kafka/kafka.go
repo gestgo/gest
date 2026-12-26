@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -163,14 +164,8 @@ func (d *Driver) SubscribeEvents(ctx context.Context, s msg.Subscription, h func
 	if s.DeadLetter != "" {
 		topics = append(topics, s.DeadLetter)
 	}
-	found, err := kadm.NewClient(d.producer).ListTopics(ctx, topics...)
-	if err != nil {
+	if err := d.awaitTopics(ctx, topics); err != nil {
 		return err
-	}
-	for _, t := range topics {
-		if err := found[t].Err; err != nil || !found.Has(t) {
-			return fmt.Errorf("topic %q is not usable; create it or add it to Config.Topics: %w", t, err)
-		}
 	}
 	c, err := d.client(
 		kgo.ConsumerGroup(s.Group),
@@ -189,6 +184,39 @@ func (d *Driver) SubscribeEvents(ctx context.Context, s msg.Subscription, h func
 	d.loops.Add(1)
 	go func() { defer d.loops.Done(); d.consume(c, s, h) }()
 	return nil
+}
+
+// awaitTopics checks that topics are usable. Brokers learn of a topic some time
+// after it was created, so those of Config.Topics get a moment to appear.
+func (d *Driver) awaitTopics(ctx context.Context, topics []string) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	for {
+		found, err := kadm.NewClient(d.producer).ListTopics(ctx, topics...)
+		if err != nil {
+			return err
+		}
+		wait := false
+		for _, t := range topics {
+			err := found[t].Err
+			if err == nil && found.Has(t) {
+				continue
+			}
+			created := slices.ContainsFunc(d.cfg.Topics, func(c Topic) bool { return c.Name == t })
+			if !created || err != nil && !kerr.IsRetriable(err) {
+				return fmt.Errorf("topic %q is not usable; create it or add it to Config.Topics: %w", t, err)
+			}
+			wait = true
+		}
+		if !wait {
+			return nil
+		}
+		select {
+		case <-time.After(50 * time.Millisecond):
+		case <-ctx.Done():
+			return fmt.Errorf("topics %v did not become usable: %w", topics, ctx.Err())
+		}
+	}
 }
 
 func (d *Driver) consume(c *kgo.Client, s msg.Subscription, h func(context.Context, msg.Delivery) msg.Verdict) {

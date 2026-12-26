@@ -21,15 +21,25 @@ jobs:
       mongo:
         image: mongo:8
         ports: ["27017:27017"]
+      kafka:
+        image: apache/kafka-native:4.1.0
+        ports: ["9092:9092"]
     env:
       GEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672/
       GEST_MONGO_URL: mongodb://localhost:27017
+      GEST_KAFKA_BROKERS: localhost:9092
+      GEST_S3_ENDPOINT: http://localhost:9000
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache-dependency-path: "**/go.sum"
+      # A service cannot be given the command that MinIO needs.
+      - run: |
+          docker run -d -p 9000:9000 minio/minio server /data
+          curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:9000/minio/health/live
+          for i in $(seq 60); do docker logs "${{ job.services.kafka.id }}" 2>&1 | grep -q "Kafka Server started" && break; sleep 1; done
       - run: ./scripts/each.sh go test -race ./...
   lint:
     runs-on: ubuntu-latest

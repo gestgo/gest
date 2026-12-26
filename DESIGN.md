@@ -188,7 +188,7 @@ Mỗi field mô tả bằng tag `jsonschema:"mô tả"`. Field không có `omite
 ## 7. Phần còn thiếu
 
 - GraphQL subscription và gộp truy vấn (DataLoader) cho `graphql.Field`.
-- Kafka chỉ mới test với broker giả lập, S3 chỉ mới test với server HTTP giả lập.
+- Kafka mới test với một broker thật (4.1), chưa thử cụm nhiều broker, SASL và TLS. S3 mới test với MinIO, chưa thử AWS S3.
 
 **Bộ test chung:** `gesttest.TestTransport` kiểm tra guard chặn, dữ liệu sai, handler lỗi, panic và tắt êm. `msgtest.Suite` kiểm tra driver của broker. Transport hoặc driver mới phải chạy qua các bộ này.
 
