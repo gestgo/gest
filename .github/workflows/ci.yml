@@ -24,6 +24,12 @@ jobs:
       kafka:
         image: apache/kafka-native:4.1.0
         ports: ["9092:9092"]
+      s3:
+        image: rustfs/rustfs:1.1.0
+        ports: ["9000:9000"]
+        env:
+          RUSTFS_ACCESS_KEY: minioadmin
+          RUSTFS_SECRET_KEY: minioadmin
     env:
       GEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672/
       GEST_MONGO_URL: mongodb://localhost:27017
@@ -35,11 +41,10 @@ jobs:
         with:
           go-version: stable
           cache-dependency-path: "**/go.sum"
-      # A service cannot be given the command that MinIO needs.
-      - run: |
-          docker run -d -p 9000:9000 minio/minio server /data
-          curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://localhost:9000/minio/health/live
+      - name: Wait for Kafka and S3
+        run: |
           for i in $(seq 60); do docker logs "${{ job.services.kafka.id }}" 2>&1 | grep -q "Kafka Server started" && break; sleep 1; done
+          curl -s -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:9000/
       - run: ./scripts/each.sh go test -race ./...
   lint:
     runs-on: ubuntu-latest

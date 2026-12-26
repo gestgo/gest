@@ -115,11 +115,11 @@ func TestS3(t *testing.T) {
 		Credentials:                credentials.NewStaticCredentialsProvider("a", "b", "")}), "bucket"))
 }
 
-// TestS3Server runs against a real server, such as MinIO.
+// TestS3Server runs against a real server, such as RustFS or MinIO.
 func TestS3Server(t *testing.T) {
 	endpoint := os.Getenv("GEST_S3_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("set GEST_S3_ENDPOINT to run, for example http://localhost:9000 of a MinIO with its default credentials")
+		t.Skip("set GEST_S3_ENDPOINT to run, for example http://localhost:9000 with the credentials minioadmin and minioadmin")
 	}
 	ctx := context.Background()
 	client := s3.New(s3.Options{BaseEndpoint: &endpoint, Region: "us-east-1", UsePathStyle: true,
